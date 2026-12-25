@@ -22,7 +22,7 @@ runs:
       shell: bash
       run: |
         if ! command -v lexproof >/dev/null 2>&1; then
-          cargo install --locked --path "$GITHUB_ACTION_PATH" -p lexproof-cli
+          cargo install --locked --path "$GITHUB_ACTION_PATH/crates/lexproof-cli"
         fi
     - name: Verify release
       id: verify

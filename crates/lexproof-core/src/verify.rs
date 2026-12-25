@@ -172,6 +172,9 @@ pub fn verify_release_at(
             schema.fail(format!("key {}: {e}", k.name));
         }
     }
+    if let Some(key) = has_duplicates(keys, |k| k.key.as_str()) {
+        schema.fail(format!("duplicate key record: {key}"));
+    }
     checks.push(schema);
 
     // Release id (None only if serialization fails, which schema will also report).
@@ -238,8 +241,17 @@ pub fn verify_release_at(
             match decode_public_key(&sig.key) {
                 Err(e) => sigchk.fail(format!("publisher key: {e}")),
                 Ok(key) => {
-                    if !keymap.contains_key(sig.key.as_str()) {
-                        sigchk.fail("publisher key record is missing from keys.json");
+                    match keymap.get(sig.key.as_str()) {
+                        None => sigchk.fail("publisher key record is missing from keys.json"),
+                        Some(k) => {
+                            if let Some(revoked_at) = &k.revoked_at {
+                                if revoked_at.as_str() <= release.created_at.as_str() {
+                                    sigchk.fail(format!(
+                                        "publisher key was revoked before the release ({revoked_at})"
+                                    ));
+                                }
+                            }
+                        }
                     }
                     match serde_json::to_value(release) {
                         Ok(value) => {
@@ -259,6 +271,7 @@ pub fn verify_release_at(
     // 5. Reviews.
     let mut revchk = Check::new("reviews");
     let mut valid_approvals: Vec<&ReviewRecord> = Vec::new();
+    let mut valid_non_approvals: Vec<&ReviewRecord> = Vec::new();
     if reviews.is_empty() {
         revchk.fail("no review records");
     }
@@ -328,11 +341,18 @@ pub fn verify_release_at(
                 }
             }
         }
-        if ok && r.decision.is_approval() {
-            valid_approvals.push(r);
+        if ok {
+            if r.decision.is_approval() {
+                valid_approvals.push(r);
+            } else {
+                valid_non_approvals.push(r);
+            }
         }
     }
     for rule in &release.rules {
+        if valid_non_approvals.iter().any(|r| r.covers(rule)) {
+            revchk.fail(format!("rule {rule} has a non-approving review at this release"));
+        }
         if !valid_approvals.iter().any(|r| r.covers(rule)) {
             revchk.fail(format!("rule {rule} has no valid approval at this release"));
         }
@@ -743,6 +763,36 @@ mod tests {
         keys[1].revoked_at = Some("2026-12-01T00:00:00Z".into());
         let verdict = verify_release(&release, &citations, &reviews, &keys, None);
         assert_eq!(verdict.status, VerdictStatus::Invalid);
+    }
+
+    #[test]
+    fn revoked_publisher_before_release_is_invalid() {
+        let (release, citations, reviews, mut keys) = fixture();
+        keys[0].revoked_at = Some("2026-12-01T00:00:00Z".into());
+        let verdict = verify_release(&release, &citations, &reviews, &keys, None);
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(
+            verdict
+                .checks
+                .iter()
+                .any(|c| c.name == "release_signature" && c.status == CheckStatus::Fail)
+        );
+    }
+
+    #[test]
+    fn duplicate_key_record_is_invalid() {
+        let (release, citations, reviews, mut keys) = fixture();
+        let dup = keys[1].clone();
+        keys[1].revoked_at = Some("2026-12-01T00:00:00Z".into());
+        keys.push(dup);
+        let verdict = verify_release(&release, &citations, &reviews, &keys, None);
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(
+            verdict
+                .checks
+                .iter()
+                .any(|c| c.name == "schema" && c.status == CheckStatus::Fail)
+        );
     }
 
     #[test]
