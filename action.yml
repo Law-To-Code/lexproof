@@ -1,0 +1,58 @@
+name: 'Lexproof verify'
+description: 'Verify a Lexproof release offline and expose its verdict and release id'
+inputs:
+  path:
+    description: 'Release directory or release.json to verify'
+    required: true
+  strict:
+    description: 'Treat warnings as failures'
+    required: false
+    default: 'true'
+outputs:
+  verdict:
+    description: 'Verdict status: verified, verified_with_warnings or invalid'
+    value: ${{ steps.verify.outputs.verdict }}
+  release-id:
+    description: 'Release id (empty when it cannot be computed)'
+    value: ${{ steps.verify.outputs.release-id }}
+runs:
+  using: 'composite'
+  steps:
+    - name: Install lexproof
+      shell: bash
+      run: |
+        if ! command -v lexproof >/dev/null 2>&1; then
+          cargo install --locked --path "$GITHUB_ACTION_PATH" -p lexproof-cli
+        fi
+    - name: Verify release
+      id: verify
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_STRICT: ${{ inputs.strict }}
+      run: |
+        set +e
+        if [ "$INPUT_STRICT" = "true" ]; then
+          out="$(lexproof pack verify "$INPUT_PATH" --strict --json)"
+        else
+          out="$(lexproof pack verify "$INPUT_PATH" --json)"
+        fi
+        code=$?
+        set -e
+        printf '%s\n' "$out"
+        meta="$(printf '%s' "$out" | python3 -c 'import json, sys
+try:
+    data = json.load(sys.stdin)
+    print(data.get("status", "invalid"))
+    print(data.get("release_id") or "")
+except Exception:
+    print("invalid")
+    print("")')"
+        verdict="$(printf '%s\n' "$meta" | sed -n '1p')"
+        release_id="$(printf '%s\n' "$meta" | sed -n '2p')"
+        if [ -z "$verdict" ]; then verdict="invalid"; fi
+        {
+          echo "verdict=$verdict"
+          echo "release-id=$release_id"
+        } >> "$GITHUB_OUTPUT"
+        exit "$code"

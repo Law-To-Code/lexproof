@@ -1,0 +1,41 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/lexproof-core",
+  "crates/lexproof-cli",
+  "crates/lexproof-verify",
+]
+
+[workspace.package]
+version = "0.1.0-dev"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/Law-To-Code/lexproof"
+rust-version = "1.85"
+
+[workspace.dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+serde_jcs = "1.0.0"
+sha2 = "0.11.3"
+ed25519-dalek = { version = "3.0.0", features = ["zeroize"] }
+getrandom = "0.4"
+base64 = "0.23"
+hex = "0.4"
+thiserror = "2.0"
+clap = { version = "4.6", features = ["derive"] }
+time = { version = "0.3.55", features = ["formatting"] }
+zeroize = "1.9"
+anyhow = "1"
+unicode-normalization = "0.1.26"
+ureq = "3.6.0"
+html2text = "0.17.4"
+argon2 = "0.6.0"
+chacha20poly1305 = "0.11.0"
+rpassword = "8.0.0"
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

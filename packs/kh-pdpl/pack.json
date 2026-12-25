@@ -1,0 +1,27 @@
+{
+  "pack": "kh-pdpl",
+  "version": "0.1.0-draft",
+  "rules": [
+    "kh-pdpl-consent",
+    "kh-pdpl-data-subject-rights",
+    "kh-pdpl-dpo",
+    "kh-pdpl-breach-notification",
+    "kh-pdpl-cross-border-transfer"
+  ],
+  "law": {
+    "id": "kh-pdpl",
+    "jurisdiction": "KH",
+    "title": "Draft Law on Personal Data Protection of the Kingdom of Cambodia",
+    "status": "draft",
+    "checked_on": "2026-12-25",
+    "checked_by": "computer"
+  },
+  "changelog": "Initial scaffold of the draft PDPL pack",
+  "licences": {
+    "code": "Apache-2.0",
+    "pack": "CC-BY-4.0"
+  },
+  "compatibility": {
+    "lexproof": "0.1"
+  }
+}
