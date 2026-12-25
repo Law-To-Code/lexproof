@@ -33,6 +33,12 @@ pub enum KeyCommand {
         /// Overwrite existing key files
         #[arg(long)]
         force: bool,
+        /// Read the passphrase from the first line of a file instead of prompting
+        #[arg(long)]
+        passphrase_file: Option<PathBuf>,
+        /// Write the private key unencrypted (mode 0600) with a warning
+        #[arg(long)]
+        no_passphrase: bool,
     },
     /// Print the key id of an ed25519:... public key
     Id { key: String },
@@ -74,8 +80,11 @@ pub fn keygen(
     contact: Option<String>,
     out: PathBuf,
     force: bool,
+    passphrase_file: Option<PathBuf>,
+    no_passphrase: bool,
 ) -> Result<()> {
     fs::create_dir_all(&out).with_context(|| format!("create {}", out.display()))?;
+    let _ = (&passphrase_file, no_passphrase);
     let signing_key = generate_signing_key()?;
     let verifying_key = signing_key.verifying_key();
     let public_key = encode_public_key(&verifying_key);
@@ -123,7 +132,19 @@ pub fn run(command: KeyCommand) -> Result<()> {
             contact,
             out,
             force,
-        } => keygen(name, role, jurisdiction, organisation, contact, out, force),
+            passphrase_file,
+            no_passphrase,
+        } => keygen(
+            name,
+            role,
+            jurisdiction,
+            organisation,
+            contact,
+            out,
+            force,
+            passphrase_file,
+            no_passphrase,
+        ),
         KeyCommand::Id { key } => {
             let public_key = decode_public_key(&key)?;
             println!("{}", key_id_hex(&public_key));

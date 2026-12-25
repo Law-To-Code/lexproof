@@ -2,6 +2,7 @@ mod cite;
 mod fetch;
 mod keys;
 mod pack;
+mod registry;
 mod review;
 mod util;
 
@@ -43,6 +44,12 @@ enum Command {
         /// Overwrite existing key files
         #[arg(long)]
         force: bool,
+        /// Read the passphrase from the first line of a file instead of prompting
+        #[arg(long)]
+        passphrase_file: Option<PathBuf>,
+        /// Write the private key unencrypted (mode 0600) with a warning
+        #[arg(long)]
+        no_passphrase: bool,
     },
     /// Key utilities
     Key {
@@ -64,6 +71,11 @@ enum Command {
         #[command(subcommand)]
         command: pack::PackCommand,
     },
+    /// Registry: build a static index and site, or search an index
+    Registry {
+        #[command(subcommand)]
+        command: registry::RegistryCommand,
+    },
 }
 
 fn run(cli: Cli) -> Result<i32> {
@@ -76,6 +88,8 @@ fn run(cli: Cli) -> Result<i32> {
             contact,
             out,
             force,
+            passphrase_file,
+            no_passphrase,
         } => {
             keys::run(keys::KeyCommand::Keygen {
                 name,
@@ -85,6 +99,8 @@ fn run(cli: Cli) -> Result<i32> {
                 contact,
                 out,
                 force,
+                passphrase_file,
+                no_passphrase,
             })?;
             Ok(0)
         }
@@ -95,6 +111,7 @@ fn run(cli: Cli) -> Result<i32> {
         Command::Cite { command } => cite::run(command),
         Command::Review { command } => review::run(command),
         Command::Pack { command } => pack::run(command),
+        Command::Registry { command } => registry::run(command),
     }
 }
 

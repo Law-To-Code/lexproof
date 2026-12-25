@@ -30,6 +30,10 @@ anyhow = "1"
 unicode-normalization = "0.1.26"
 ureq = "3.6.0"
 html2text = "0.17.4"
+argon2 = "0.6.0"
+chacha20poly1305 = "0.11.0"
+rpassword = "8.0.0"
+tempfile = "3"
 
 [profile.release]
 lto = "thin"
