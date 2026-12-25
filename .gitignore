@@ -1,0 +1,4 @@
+/target
+*.key
+*.private.json
+.DS_Store

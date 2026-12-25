@@ -1,0 +1,20 @@
+[package]
+name = "lexproof-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "The lexproof command"
+publish = false
+
+[[bin]]
+name = "lexproof"
+path = "src/main.rs"
+
+[dependencies]
+lexproof-core = { path = "../lexproof-core" }
+clap.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+time.workspace = true
