@@ -22,12 +22,18 @@ Status: **v0.1 development**. See:
 
 ## What works now (v0.1 development)
 
-- `lexproof keygen`, `lexproof key id`
+- `lexproof keygen` (passphrase-encrypted private key by default; `--passphrase-file`, `LEXPROOF_PASSPHRASE`, or prompt; `--no-passphrase` legacy mode), `lexproof key id`
 - `lexproof cite add` (HTML or plain-text source, or a local source file), `cite check` (offline; `--online` compares source hashes), `cite list`
 - `lexproof pack build`, `pack sign`, `pack verify`, `pack id`, `pack diff`
+- `lexproof review sign`
+- `lexproof registry build` / `registry search` (static `index.json` + HTML, see [docs/registry.md](docs/registry.md))
+- `action.yml` — composite GitHub Action for `lexproof pack verify`
 - `lexproof-verify <release-dir>` — minimal offline verifier
+- `packs/kh-pdpl/` — Khmer/English draft Cambodia PDPL scaffold (see its README; not reviewed, not law)
 
-Not yet: passphrase-encrypted private keys, registry, GitHub Action, Evidex integration.
+Evidex integration lives in the Evidex repository (`docs/lexproof.md` there): `evidex lexproof export`, `evidex bundle --lexproof DIR`, `evidex verify`, `evidex doctor`.
+
+Key storage: [docs/adr/0004-key-storage.md](docs/adr/0004-key-storage.md).
 
 ## Build and test
 

@@ -1,0 +1,213 @@
+[
+  {
+    "lexproof_version": "0.1",
+    "kind": "citation",
+    "id": "kh-pdpl/art-11/para-1",
+    "instrument": {
+      "jurisdiction": "KH",
+      "title": "Draft Law on Personal Data Protection (31 July 2026 draft)",
+      "language": "en"
+    },
+    "provision": {
+      "article": "11",
+      "paragraph": "1",
+      "language": "en"
+    },
+    "quote": {
+      "text": "The consent of the data subject shall be freely given, specific, informed, clear, and capable of being demonstrated as evidence.",
+      "sha256": "7d32bd5a5d5eb7990ff1f42db09b896927af275405280e414bdabbb9c634a243",
+      "language": "en"
+    },
+    "source": {
+      "url": "https://data.opendevelopmentcambodia.net/en/dataset/07874915-c3ca-49fb-8c82-330007244f70/resource/86615fc7-8c2d-448b-a150-24d076875f1a/download/draft_law_on_personal_data_protection_eng__00.00.2026.pdf.pdf",
+      "retrieved_at": "2026-12-25T18:13:15Z",
+      "content_type": "application/pdf",
+      "content_sha256": "6a48455d6e5ab6214225e541036d1b014374b790cbd8a789fa43e7f099a3ecd0",
+      "extraction": {
+        "method": "pdf_text",
+        "tool": "Keenable fetch_page_content (PDF text extraction)"
+      }
+    },
+    "match": {
+      "type": "normalised",
+      "normalisation": "lp-norm-v1",
+      "offset": 9981,
+      "occurrences": 1
+    },
+    "checked": {
+      "by": "tool",
+      "at": "2026-12-25T18:14:19Z",
+      "tool": "scaffold script"
+    },
+    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Retrieved via Keenable PDF text extraction on 2026-12-25; content_sha256 is the SHA-256 of the extracted UTF-8 text (56,713 bytes), NOT the raw PDF bytes (the PDF host timed out from the build environment). Not lawyer-reviewed."
+  },
+  {
+    "lexproof_version": "0.1",
+    "kind": "citation",
+    "id": "kh-pdpl/art-22/para-1-b",
+    "instrument": {
+      "jurisdiction": "KH",
+      "title": "Draft Law on Personal Data Protection (31 July 2026 draft)",
+      "language": "en"
+    },
+    "provision": {
+      "article": "22",
+      "paragraph": "1",
+      "point": "b",
+      "language": "en"
+    },
+    "quote": {
+      "text": "The right to access and request the rectification, erasure, or updating of their personal data.",
+      "sha256": "c5b38a98b14c159d70523ea4e2bc0ce454eecc19b976f23b63388ac8b3c454d0",
+      "language": "en"
+    },
+    "source": {
+      "url": "https://data.opendevelopmentcambodia.net/en/dataset/07874915-c3ca-49fb-8c82-330007244f70/resource/86615fc7-8c2d-448b-a150-24d076875f1a/download/draft_law_on_personal_data_protection_eng__00.00.2026.pdf.pdf",
+      "retrieved_at": "2026-12-25T18:13:15Z",
+      "content_type": "application/pdf",
+      "content_sha256": "6a48455d6e5ab6214225e541036d1b014374b790cbd8a789fa43e7f099a3ecd0",
+      "extraction": {
+        "method": "pdf_text",
+        "tool": "Keenable fetch_page_content (PDF text extraction)"
+      }
+    },
+    "match": {
+      "type": "normalised",
+      "normalisation": "lp-norm-v1",
+      "offset": 21692,
+      "occurrences": 1
+    },
+    "checked": {
+      "by": "tool",
+      "at": "2026-12-25T18:14:19Z",
+      "tool": "scaffold script"
+    },
+    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Retrieved via Keenable PDF text extraction on 2026-12-25; content_sha256 is the SHA-256 of the extracted UTF-8 text (56,713 bytes), NOT the raw PDF bytes (the PDF host timed out from the build environment). Not lawyer-reviewed."
+  },
+  {
+    "lexproof_version": "0.1",
+    "kind": "citation",
+    "id": "kh-pdpl/art-25/para-1",
+    "instrument": {
+      "jurisdiction": "KH",
+      "title": "Draft Law on Personal Data Protection (31 July 2026 draft)",
+      "language": "en"
+    },
+    "provision": {
+      "article": "25",
+      "paragraph": "1",
+      "language": "en"
+    },
+    "quote": {
+      "text": "The data controllers and the data processors shall appoint personal data protection officer with the qualifications to practice personal data protection.",
+      "sha256": "246a3127c4d56c766be1fb048d70c1a9d5e20e62002b87a67fd49fa10865e69c",
+      "language": "en"
+    },
+    "source": {
+      "url": "https://data.opendevelopmentcambodia.net/en/dataset/07874915-c3ca-49fb-8c82-330007244f70/resource/86615fc7-8c2d-448b-a150-24d076875f1a/download/draft_law_on_personal_data_protection_eng__00.00.2026.pdf.pdf",
+      "retrieved_at": "2026-12-25T18:13:15Z",
+      "content_type": "application/pdf",
+      "content_sha256": "6a48455d6e5ab6214225e541036d1b014374b790cbd8a789fa43e7f099a3ecd0",
+      "extraction": {
+        "method": "pdf_text",
+        "tool": "Keenable fetch_page_content (PDF text extraction)"
+      }
+    },
+    "match": {
+      "type": "normalised",
+      "normalisation": "lp-norm-v1",
+      "offset": 24615,
+      "occurrences": 1
+    },
+    "checked": {
+      "by": "tool",
+      "at": "2026-12-25T18:14:19Z",
+      "tool": "scaffold script"
+    },
+    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Retrieved via Keenable PDF text extraction on 2026-12-25; content_sha256 is the SHA-256 of the extracted UTF-8 text (56,713 bytes), NOT the raw PDF bytes (the PDF host timed out from the build environment). Not lawyer-reviewed."
+  },
+  {
+    "lexproof_version": "0.1",
+    "kind": "citation",
+    "id": "kh-pdpl/art-28/para-1",
+    "instrument": {
+      "jurisdiction": "KH",
+      "title": "Draft Law on Personal Data Protection (31 July 2026 draft)",
+      "language": "en"
+    },
+    "provision": {
+      "article": "28",
+      "paragraph": "1",
+      "language": "en"
+    },
+    "quote": {
+      "text": "In the case of a personal data breach, where the breach may pose a risk to the data subject and/or other natural persons, the data controller shall notify the Ministry of Post and Telecommunications immediately",
+      "sha256": "48ff4289077d94e39f0032f54a8a1c096c83718bfe7cb2dddc38958934628b72",
+      "language": "en"
+    },
+    "source": {
+      "url": "https://data.opendevelopmentcambodia.net/en/dataset/07874915-c3ca-49fb-8c82-330007244f70/resource/86615fc7-8c2d-448b-a150-24d076875f1a/download/draft_law_on_personal_data_protection_eng__00.00.2026.pdf.pdf",
+      "retrieved_at": "2026-12-25T18:13:15Z",
+      "content_type": "application/pdf",
+      "content_sha256": "6a48455d6e5ab6214225e541036d1b014374b790cbd8a789fa43e7f099a3ecd0",
+      "extraction": {
+        "method": "pdf_text",
+        "tool": "Keenable fetch_page_content (PDF text extraction)"
+      }
+    },
+    "match": {
+      "type": "normalised",
+      "normalisation": "lp-norm-v1",
+      "offset": 27986,
+      "occurrences": 1
+    },
+    "checked": {
+      "by": "tool",
+      "at": "2026-12-25T18:14:19Z",
+      "tool": "scaffold script"
+    },
+    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Retrieved via Keenable PDF text extraction on 2026-12-25; content_sha256 is the SHA-256 of the extracted UTF-8 text (56,713 bytes), NOT the raw PDF bytes (the PDF host timed out from the build environment). Not lawyer-reviewed."
+  },
+  {
+    "lexproof_version": "0.1",
+    "kind": "citation",
+    "id": "kh-pdpl/art-31/para-2",
+    "instrument": {
+      "jurisdiction": "KH",
+      "title": "Draft Law on Personal Data Protection (31 July 2026 draft)",
+      "language": "en"
+    },
+    "provision": {
+      "article": "31",
+      "paragraph": "2",
+      "language": "en"
+    },
+    "quote": {
+      "text": "In transferring personal data as stipulated in the paragraph 1 above, the data controller shall ensure that the receiving data controller or data processor provides a level of personal data protection equivalent to or higher than the level established by this Law.",
+      "sha256": "6c0338171131518b7a8bc8869490e972533c680e4f4f9acc2e7c326bcd22132c",
+      "language": "en"
+    },
+    "source": {
+      "url": "https://data.opendevelopmentcambodia.net/en/dataset/07874915-c3ca-49fb-8c82-330007244f70/resource/86615fc7-8c2d-448b-a150-24d076875f1a/download/draft_law_on_personal_data_protection_eng__00.00.2026.pdf.pdf",
+      "retrieved_at": "2026-12-25T18:13:15Z",
+      "content_type": "application/pdf",
+      "content_sha256": "6a48455d6e5ab6214225e541036d1b014374b790cbd8a789fa43e7f099a3ecd0",
+      "extraction": {
+        "method": "pdf_text",
+        "tool": "Keenable fetch_page_content (PDF text extraction)"
+      }
+    },
+    "match": {
+      "type": "normalised",
+      "normalisation": "lp-norm-v1",
+      "offset": 30698,
+      "occurrences": 1
+    },
+    "checked": {
+      "by": "tool",
+      "at": "2026-12-25T18:14:19Z",
+      "tool": "scaffold script"
+    },
+    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Retrieved via Keenable PDF text extraction on 2026-12-25; content_sha256 is the SHA-256 of the extracted UTF-8 text (56,713 bytes), NOT the raw PDF bytes (the PDF host timed out from the build environment). Not lawyer-reviewed."
+  }
+]

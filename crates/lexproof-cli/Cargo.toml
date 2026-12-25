@@ -27,6 +27,7 @@ zeroize.workspace = true
 argon2.workspace = true
 chacha20poly1305.workspace = true
 rpassword.workspace = true
+getrandom.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
