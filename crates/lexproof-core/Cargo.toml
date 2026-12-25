@@ -17,5 +17,6 @@ ed25519-dalek.workspace = true
 getrandom.workspace = true
 base64.workspace = true
 hex.workspace = true
+unicode-normalization.workspace = true
 thiserror.workspace = true
 zeroize.workspace = true

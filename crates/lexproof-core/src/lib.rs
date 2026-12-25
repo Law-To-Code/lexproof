@@ -5,12 +5,14 @@ pub mod bundle;
 pub mod canon;
 pub mod crypto;
 pub mod error;
+pub mod norm;
 pub mod records;
 pub mod verify;
 
 pub use bundle::{ReleaseBundle, load_release_dir, verify_dir};
 pub use canon::{canonical_bytes, canonical_without_signature, sha256_hex, sha256_of_canonical};
 pub use error::{LexproofError, Result};
+pub use norm::{find_quote, normalise_text};
 pub use records::*;
 pub use verify::*;
 

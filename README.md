@@ -20,6 +20,15 @@ Status: **v0.1 development**. See:
 | `lexproof-cli` | `lexproof` command: `keygen`, `key id`, `pack verify` (v0.1 in progress) |
 | `lexproof-verify` | Minimal offline verifier binary |
 
+## What works now (v0.1 development)
+
+- `lexproof keygen`, `lexproof key id`
+- `lexproof cite add` (HTML or plain-text source, or a local source file), `cite check` (offline; `--online` compares source hashes), `cite list`
+- `lexproof pack build`, `pack sign`, `pack verify`, `pack id`, `pack diff`
+- `lexproof-verify <release-dir>` — minimal offline verifier
+
+Not yet: passphrase-encrypted private keys, registry, GitHub Action, Evidex integration.
+
 ## Build and test
 
 ```sh

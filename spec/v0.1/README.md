@@ -42,6 +42,14 @@ Normative companion to the JSON Schemas in this directory and `docs/adr/0002-rec
 - **Tests digest**: `SHA-256(JCS(tests))` when both `tests` and `digests.tests_sha256` are present.
 - There is no reviews digest in the release (ADR-0003).
 
+## Snapshot convention
+
+When a citation has `source.snapshot`, the snapshot file is the extracted source text (UTF-8).
+`source.snapshot.path` is relative to the directory of the citations file. Verification checks
+that the file's SHA-256 equals `source.snapshot.sha256` and that the quote is found in it under
+`lp-norm-v1`. Without a snapshot, offline verification is limited to internal consistency:
+the quote hash, the record schema, the signed release and any snapshot digest.
+
 ## Release directory
 
 ```
