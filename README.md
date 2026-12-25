@@ -36,7 +36,7 @@ Evidex integration lives in the Evidex repository (`docs/lexproof.md` there): `e
 
 Key storage: [docs/adr/0004-key-storage.md](docs/adr/0004-key-storage.md).
 
-CI note: the workflow file is stored at `ci/ci.yml` because the current push token lacks the `workflow` scope; move it to `.github/workflows/ci.yml` when pushing with a token that has that scope.
+CI: `.github/workflows/ci.yml` runs fmt, clippy and tests on Linux, macOS and Windows.
 
 ## Build and test
 
