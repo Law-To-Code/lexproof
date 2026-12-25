@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+title: "Lexproof"
+message: "If you use Lexproof, cite it as below."
+type: software
+authors:
+  - name: "Law to Code"
+    alias: "Law-to-Code"
+url: "https://lawtocode.org"
+repository-code: "https://github.com/Law-To-Code/lexproof"
+license: Apache-2.0
+version: 0.1.0-dev
+date-released: 2026-12-25

@@ -1,0 +1,24 @@
+{
+  "note": "RFC 8785 JCS test vectors used by lexproof-core and any independent implementation. canonical is the UTF-8 canonical JSON text; sha256 is the lowercase hex SHA-256 of its UTF-8 bytes.",
+  "cases": [
+    {
+      "name": "rfc8785_example_shape",
+      "input": { "b": [1.5, "€"], "a": null },
+      "canonical": "{\"a\":null,\"b\":[1.5,\"€\"]}",
+      "sha256": "b9311d5c77aaa267befc14c6375a3f5f91aedd36ef81dddf52320a7128aa8ff0"
+    },
+    {
+      "name": "utf16_sort",
+      "input": { "😀": 2, "דּ": 1 },
+      "canonical": "{\"😀\":2,\"דּ\":1}",
+      "sha256": "ec4e7d8c2963caa38dccc3d42693719ac9c6ecd783891b583d333565620ac2be"
+    },
+    {
+      "name": "signature_removed_before_signing",
+      "input": { "b": 2, "a": 1, "signature": { "value": "anything" } },
+      "strip_signature": true,
+      "canonical": "{\"a\":1,\"b\":2}",
+      "sha256": "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lawtocode.org/lexproof/schema/0.1/key.schema.json",
+  "title": "Lexproof key record v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lexproof_version",
+    "kind",
+    "key",
+    "name",
+    "role",
+    "jurisdiction",
+    "created_at",
+    "credentials"
+  ],
+  "properties": {
+    "lexproof_version": { "const": "0.1" },
+    "kind": { "const": "key" },
+    "key": { "type": "string", "pattern": "^ed25519:[A-Za-z0-9_-]{43}$" },
+    "name": { "type": "string", "minLength": 1 },
+    "role": { "type": "string", "minLength": 1 },
+    "jurisdiction": { "type": "string", "minLength": 1 },
+    "organisation": { "type": "string", "minLength": 1 },
+    "contact": { "type": "string", "minLength": 1 },
+    "created_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
+    "revoked_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
+    "credentials": { "const": "self-attested" }
+  }
+}

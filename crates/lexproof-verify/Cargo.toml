@@ -1,0 +1,17 @@
+[package]
+name = "lexproof-verify"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Minimal offline verifier for Lexproof release directories"
+publish = false
+
+[[bin]]
+name = "lexproof-verify"
+path = "src/main.rs"
+
+[dependencies]
+lexproof-core = { path = "../lexproof-core" }
+serde_json.workspace = true
