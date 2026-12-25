@@ -2,7 +2,7 @@ use std::path::Path;
 
 use crate::error::Result;
 use crate::records::{CitationRecord, CurrencyRecord, KeyRecord, ReleaseRecord, ReviewRecord};
-use crate::verify::{Verdict, verify_release};
+use crate::verify::{Verdict, verify_release, verify_release_at};
 
 /// A self-contained release directory:
 /// `release.json`, `citations.json`, `reviews.json`, `keys.json`, optional `currency.json`.
@@ -47,5 +47,23 @@ pub fn verify_dir(dir: &Path) -> Result<Verdict> {
         &bundle.reviews,
         &bundle.keys,
         bundle.currency.as_ref(),
+    ))
+}
+
+/// Load and verify a release directory, with an optional currency age check.
+pub fn verify_dir_at(
+    dir: &Path,
+    now: Option<&str>,
+    max_currency_days: Option<i64>,
+) -> Result<Verdict> {
+    let bundle = load_release_dir(dir)?;
+    Ok(verify_release_at(
+        &bundle.release,
+        &bundle.citations,
+        &bundle.reviews,
+        &bundle.keys,
+        bundle.currency.as_ref(),
+        now,
+        max_currency_days,
     ))
 }

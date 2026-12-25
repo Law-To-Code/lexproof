@@ -76,6 +76,11 @@ enum Command {
         #[command(subcommand)]
         command: registry::RegistryCommand,
     },
+    /// Currency: re-fetch source URLs and write a currency record
+    Currency {
+        #[command(subcommand)]
+        command: pack::CurrencyCommand,
+    },
 }
 
 fn run(cli: Cli) -> Result<i32> {
@@ -112,6 +117,7 @@ fn run(cli: Cli) -> Result<i32> {
         Command::Review { command } => review::run(command),
         Command::Pack { command } => pack::run(command),
         Command::Registry { command } => registry::run(command),
+        Command::Currency { command } => pack::run_currency(command),
     }
 }
 

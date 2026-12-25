@@ -127,6 +127,23 @@ pub fn verify_release(
     keys: &[KeyRecord],
     currency: Option<&CurrencyRecord>,
 ) -> Verdict {
+    verify_release_at(release, citations, reviews, keys, currency, None, None)
+}
+
+/// Like `verify_release`, with an optional age check on a currency record.
+///
+/// When `now` (RFC 3339 UTC) and `max_currency_days` are given, a currency record older than
+/// that many days adds a warning to the `currency` check. `max_currency_days <= 0` disables it.
+#[allow(clippy::too_many_arguments)]
+pub fn verify_release_at(
+    release: &ReleaseRecord,
+    citations: &[CitationRecord],
+    reviews: &[ReviewRecord],
+    keys: &[KeyRecord],
+    currency: Option<&CurrencyRecord>,
+    now: Option<&str>,
+    max_currency_days: Option<i64>,
+) -> Verdict {
     let mut checks: Vec<Check> = Vec::new();
 
     // 1. Schema.
@@ -353,6 +370,14 @@ pub fn verify_release(
             }
             CurrencyResult::Unreachable => c.warn("currency record: source unreachable"),
             CurrencyResult::Partial => c.warn("currency record: partial check"),
+        }
+        if let (Some(now), Some(max_days)) = (now, max_currency_days) {
+            if max_days > 0 && currency_is_stale(cur, now, max_days) {
+                c.warn(format!(
+                    "currency record is older than {max_days} days (checked {})",
+                    cur.checked_at
+                ));
+            }
         }
         checks.push(c);
     }

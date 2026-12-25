@@ -24,8 +24,9 @@ Status: **v0.1 development**. See:
 
 - `lexproof keygen` (passphrase-encrypted private key by default; `--passphrase-file`, `LEXPROOF_PASSPHRASE`, or prompt; `--no-passphrase` legacy mode), `lexproof key id`
 - `lexproof cite add` (HTML or plain-text source, or a local source file), `cite check` (offline; `--online` compares source hashes), `cite list`
-- `lexproof pack build`, `pack sign`, `pack verify`, `pack id`, `pack diff`
+- `lexproof pack build`, `pack sign`, `pack verify` (with `--max-currency-days`, default 180), `pack id`, `pack diff`
 - `lexproof review sign`
+- `lexproof currency check --pack DIR --online` — re-fetch source URLs and write `currency.json`
 - `lexproof registry build` / `registry search` (static `index.json` + HTML, see [docs/registry.md](docs/registry.md))
 - `action.yml` — composite GitHub Action for `lexproof pack verify`
 - `lexproof-verify <release-dir>` — minimal offline verifier
@@ -34,6 +35,8 @@ Status: **v0.1 development**. See:
 Evidex integration lives in the Evidex repository (`docs/lexproof.md` there): `evidex lexproof export`, `evidex bundle --lexproof DIR`, `evidex verify`, `evidex doctor`.
 
 Key storage: [docs/adr/0004-key-storage.md](docs/adr/0004-key-storage.md).
+
+CI note: the workflow file is stored at `ci/ci.yml` because the current push token lacks the `workflow` scope; move it to `.github/workflows/ci.yml` when pushing with a token that has that scope.
 
 ## Build and test
 

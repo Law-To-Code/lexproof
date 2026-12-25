@@ -4,21 +4,23 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use clap::Subcommand;
 use lexproof_core::SPEC_VERSION;
-use lexproof_core::canon::sha256_of_canonical;
+use lexproof_core::canon::{sha256_hex, sha256_of_canonical};
 use lexproof_core::crypto::{key_id_hex, sign_record};
 use lexproof_core::domains;
 use lexproof_core::records::{
-    CitationRecord, Compatibility, Digests, KeyRecord, Law, LawStatus, Licences, ReleaseRecord,
-    ReviewRecord, Signature, Tests,
+    CitationRecord, Compatibility, CurrencyRecord, CurrencyResult, CurrencySource, Digests,
+    KeyRecord, Law, LawStatus, Licences, ReleaseRecord, ReviewRecord, Signature, SourceStatus,
+    Tests,
 };
 use lexproof_core::verify::{
     CheckStatus, Verdict, VerdictStatus, citations_digest, release_id, verdict_summary,
 };
-use lexproof_core::{ReleaseBundle, load_release_dir, verify_dir};
+use lexproof_core::{ReleaseBundle, load_release_dir, verify_dir_at};
 use serde::{Deserialize, Serialize};
 
+use crate::fetch::fetch_url;
 use crate::keys::load_signer;
-use crate::util::{now_rfc3339, read_json, read_optional_json, write_json};
+use crate::util::{now_rfc3339, read_json, read_optional_json, tool_version, write_json};
 
 #[derive(Subcommand, Debug)]
 pub enum PackCommand {
@@ -30,6 +32,9 @@ pub enum PackCommand {
         json: bool,
         #[arg(long)]
         strict: bool,
+        /// Warn when a currency record is older than this many days (0 disables the check)
+        #[arg(long, default_value_t = 180)]
+        max_currency_days: i64,
     },
     /// Print the release id of release.json
     Id {
@@ -69,6 +74,20 @@ pub enum PackCommand {
     Diff {
         old: PathBuf,
         new: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum CurrencyCommand {
+    /// Re-fetch the source URLs of a release (network) and write currency.json
+    Check {
+        #[arg(long, default_value = ".")]
+        pack: PathBuf,
+        /// Confirm the online re-fetch (required; opens the network)
+        #[arg(long)]
+        online: bool,
         #[arg(long)]
         json: bool,
     },
@@ -126,7 +145,7 @@ fn print_verdict_human(verdict: &Verdict) {
     println!("Evidence for a human to check. Not legal advice, not a certification.");
 }
 
-fn cmd_verify(path: &Path, json: bool, strict: bool) -> Result<i32> {
+fn cmd_verify(path: &Path, json: bool, strict: bool, max_currency_days: i64) -> Result<i32> {
     let dir = if path.is_dir() {
         path.to_path_buf()
     } else {
@@ -134,7 +153,9 @@ fn cmd_verify(path: &Path, json: bool, strict: bool) -> Result<i32> {
             .map(Path::to_path_buf)
             .unwrap_or_else(|| PathBuf::from("."))
     };
-    let verdict = verify_dir(&dir).with_context(|| format!("verify {}", path.display()))?;
+    let now = now_rfc3339();
+    let verdict = verify_dir_at(&dir, Some(&now), Some(max_currency_days))
+        .with_context(|| format!("verify {}", path.display()))?;
     if json {
         println!("{}", serde_json::to_string_pretty(&verdict)?);
     } else {
@@ -516,7 +537,12 @@ fn cmd_diff(old_path: &Path, new_path: &Path, json: bool) -> Result<i32> {
 
 pub fn run(command: PackCommand) -> Result<i32> {
     match command {
-        PackCommand::Verify { path, json, strict } => cmd_verify(&path, json, strict),
+        PackCommand::Verify {
+            path,
+            json,
+            strict,
+            max_currency_days,
+        } => cmd_verify(&path, json, strict, max_currency_days),
         PackCommand::Id { path, json } => cmd_id(&path, json),
         PackCommand::Build {
             dir,
@@ -532,5 +558,135 @@ pub fn run(command: PackCommand) -> Result<i32> {
             json,
         } => cmd_sign(&release, &key, &key_record, yes, json),
         PackCommand::Diff { old, new, json } => cmd_diff(&old, &new, json),
+    }
+}
+
+pub fn run_currency(command: CurrencyCommand) -> Result<i32> {
+    match command {
+        CurrencyCommand::Check { pack, online, json } => {
+            if !online {
+                bail!(
+                    "currency check needs --online: it re-fetches the source URLs recorded in citations.json"
+                );
+            }
+            let dir = if pack.is_dir() {
+                pack
+            } else {
+                pack.parent()
+                    .map(Path::to_path_buf)
+                    .unwrap_or_else(|| PathBuf::from("."))
+            };
+            let release: ReleaseRecord = read_json(&dir.join("release.json"))?;
+            release.validate()?;
+            let citations: Vec<CitationRecord> = read_optional_json(&dir.join("citations.json"))?
+                .ok_or_else(|| {
+                anyhow::anyhow!("{} is missing", dir.join("citations.json").display())
+            })?;
+            for c in &citations {
+                c.validate().with_context(|| format!("citation {}", c.id))?;
+            }
+
+            let mut by_url: BTreeMap<String, Vec<&CitationRecord>> = BTreeMap::new();
+            for c in &citations {
+                by_url.entry(c.source.url.clone()).or_default().push(c);
+            }
+            let mut sources: Vec<CurrencySource> = Vec::new();
+            let (mut any_changed, mut any_unreachable, mut any_unchanged) = (false, false, false);
+            for (url, list) in &by_url {
+                let prior = list[0].source.content_sha256.clone();
+                let mixed_note = list
+                    .iter()
+                    .any(|c| c.source.content_sha256 != prior)
+                    .then(|| "citations for this URL record different source hashes".to_string());
+                match fetch_url(url) {
+                    Err(e) => {
+                        any_unreachable = true;
+                        sources.push(CurrencySource {
+                            url: url.clone(),
+                            prior_sha256: Some(prior),
+                            current_sha256: None,
+                            status: SourceStatus::Unreachable,
+                            note: Some(e.to_string()),
+                        });
+                    }
+                    Ok(fetched) => {
+                        if let Some(code) = fetched.status {
+                            if !(200..300).contains(&code) {
+                                any_unreachable = true;
+                                sources.push(CurrencySource {
+                                    url: url.clone(),
+                                    prior_sha256: Some(prior),
+                                    current_sha256: None,
+                                    status: SourceStatus::Unreachable,
+                                    note: Some(format!("HTTP {code}")),
+                                });
+                                continue;
+                            }
+                        }
+                        let current = sha256_hex(&fetched.body);
+                        if current == prior {
+                            any_unchanged = true;
+                            sources.push(CurrencySource {
+                                url: url.clone(),
+                                prior_sha256: Some(prior),
+                                current_sha256: Some(current),
+                                status: SourceStatus::Unchanged,
+                                note: mixed_note,
+                            });
+                        } else {
+                            any_changed = true;
+                            sources.push(CurrencySource {
+                                url: url.clone(),
+                                prior_sha256: Some(prior),
+                                current_sha256: Some(current),
+                                status: SourceStatus::Changed,
+                                note: mixed_note,
+                            });
+                        }
+                    }
+                }
+            }
+            let result = if any_changed {
+                CurrencyResult::SourceChanged
+            } else if any_unreachable && any_unchanged {
+                CurrencyResult::Partial
+            } else if any_unreachable {
+                CurrencyResult::Unreachable
+            } else {
+                CurrencyResult::Current
+            };
+            let record = CurrencyRecord {
+                lexproof_version: SPEC_VERSION.into(),
+                kind: "currency".into(),
+                pack: release.pack.clone(),
+                pack_version: release.version.clone(),
+                checked_at: now_rfc3339(),
+                result,
+                sources,
+                tool: tool_version(),
+            };
+            record.validate()?;
+            let out = dir.join("currency.json");
+            write_json(&out, &record)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&record)?);
+            } else {
+                let result_str = match record.result {
+                    CurrencyResult::Current => "current",
+                    CurrencyResult::SourceChanged => "source_changed",
+                    CurrencyResult::Unreachable => "unreachable",
+                    CurrencyResult::Partial => "partial",
+                };
+                println!(
+                    "currency: {result_str} ({} source(s))",
+                    record.sources.len()
+                );
+                for s in &record.sources {
+                    println!("  {:?}: {}", s.status, s.url);
+                }
+                println!("written to: {}", out.display());
+            }
+            Ok(0)
+        }
     }
 }
