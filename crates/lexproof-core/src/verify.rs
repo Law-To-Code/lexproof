@@ -135,7 +135,8 @@ pub fn verify_release(
 /// When `now` (RFC 3339 UTC) and `max_currency_days` are given, a currency record older than
 /// that many days adds a warning to the `currency` check. `max_currency_days <= 0` disables it.
 /// Like `verify_release_at`, returning both the verdict and unique names of reviewers whose
-/// approving reviews passed schema, binding, signature, and revocation-before-review checks.
+/// approving reviews passed schema, binding, signature, key-metadata, and timestamp checks.
+/// Returns an empty signer list whenever the overall verdict is `Invalid`.
 #[allow(clippy::too_many_arguments)]
 pub fn verify_release_with_signers_at(
     release: &ReleaseRecord,
@@ -255,6 +256,16 @@ pub fn verify_release_with_signers_at(
                                 sigchk.fail("publisher key has duplicate records in keys.json");
                             }
                             for k in records {
+                                if let (Some(created_ts), Some(rel_ts)) =
+                                    (parse_utc_seconds(&k.created_at), release_ts)
+                                {
+                                    if created_ts > rel_ts {
+                                        sigchk.fail(format!(
+                                            "publisher key was created after the release ({})",
+                                            k.created_at
+                                        ));
+                                    }
+                                }
                                 if let Some(revoked_at) = &k.revoked_at {
                                     if let (Some(rev_ts), Some(rel_ts)) =
                                         (parse_utc_seconds(revoked_at), release_ts)
@@ -360,6 +371,17 @@ pub fn verify_release_with_signers_at(
                     ok = false;
                 }
                 for k in records {
+                    if let (Some(created_ts), Some(r_ts)) =
+                        (parse_utc_seconds(&k.created_at), review_ts)
+                    {
+                        if created_ts > r_ts {
+                            revchk.fail(format!(
+                                "review {}: reviewer key was created after the review ({})",
+                                r.id, k.created_at
+                            ));
+                            ok = false;
+                        }
+                    }
                     if let Some(revoked_at) = &k.revoked_at {
                         if let (Some(rev_ts), Some(r_ts)) =
                             (parse_utc_seconds(revoked_at), review_ts)
@@ -387,6 +409,18 @@ pub fn verify_release_with_signers_at(
                             r.id, r.reviewer.name, k.name
                         ));
                         ok = false;
+                    } else if r.reviewer.role.trim() != k.role.trim() {
+                        revchk.fail(format!(
+                            "review {}: reviewer role {:?} does not match key record role {:?}",
+                            r.id, r.reviewer.role, k.role
+                        ));
+                        ok = false;
+                    } else if r.reviewer.jurisdiction.trim() != k.jurisdiction.trim() {
+                        revchk.fail(format!(
+                            "review {}: reviewer jurisdiction {:?} does not match key record jurisdiction {:?}",
+                            r.id, r.reviewer.jurisdiction, k.jurisdiction
+                        ));
+                        ok = false;
                     } else {
                         trusted_name = Some(k.name.trim());
                     }
@@ -395,7 +429,9 @@ pub fn verify_release_with_signers_at(
         }
         if ok {
             if r.decision.is_approval() {
-                valid_approvals.push((r, trusted_name.unwrap_or(r.reviewer.name.trim())));
+                if let Some(name) = trusted_name {
+                    valid_approvals.push((r, name));
+                }
             } else {
                 valid_non_approvals.push(r);
             }
@@ -466,13 +502,13 @@ pub fn verify_release_with_signers_at(
                                 cur.checked_at
                             ));
                         }
-                    }
-                    if let Some(max_days) = max_currency_days {
-                        if max_days > 0 && currency_is_stale(cur, now, max_days) {
-                            c.warn(format!(
-                                "currency record is older than {max_days} days (checked {})",
-                                cur.checked_at
-                            ));
+                        if let Some(max_days) = max_currency_days {
+                            if max_days > 0 && currency_is_stale(cur, now, max_days) {
+                                c.warn(format!(
+                                    "currency record is older than {max_days} days (checked {})",
+                                    cur.checked_at
+                                ));
+                            }
                         }
                     }
                 }
@@ -488,6 +524,10 @@ pub fn verify_release_with_signers_at(
     } else {
         VerdictStatus::Verified
     };
+
+    if status == VerdictStatus::Invalid {
+        approved_signers.clear();
+    }
 
     (
         Verdict {
@@ -1205,5 +1245,115 @@ mod tests {
                     .any(|m| m.contains("revoked after the review"))
         }));
         assert!(signers.is_empty());
+    }
+
+    #[test]
+    fn approved_signers_empty_when_verdict_invalid() {
+        let (mut release, citations, reviews, keys) = fixture();
+        release.signature = None;
+        let (verdict, signers) =
+            verify_release_with_signers_at(&release, &citations, &reviews, &keys, None, None, None);
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(signers.is_empty(), "expected no signers, got {signers:?}");
+    }
+
+    #[test]
+    fn malformed_currency_checked_at_skips_stale_warning() {
+        let (release, citations, reviews, keys) = fixture();
+        let cur = CurrencyRecord {
+            lexproof_version: SPEC_VERSION.into(),
+            kind: "currency".into(),
+            pack: "eu-gdpr".into(),
+            pack_version: "0.1.0".into(),
+            checked_at: "bad".into(),
+            result: CurrencyResult::Current,
+            sources: vec![CurrencySource {
+                url: "https://example.org".into(),
+                prior_sha256: None,
+                current_sha256: None,
+                status: SourceStatus::Unchanged,
+                note: None,
+            }],
+            tool: "lexproof 0.1.0".into(),
+        };
+        let (verdict, signers) = verify_release_with_signers_at(
+            &release,
+            &citations,
+            &reviews,
+            &keys,
+            Some(&cur),
+            Some("2026-12-30T00:00:00Z"),
+            Some(180),
+        );
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(signers.is_empty());
+        let cur_check = verdict
+            .checks
+            .iter()
+            .find(|c| c.name == "currency")
+            .unwrap();
+        assert!(!cur_check.messages.iter().any(|m| m.contains("older than")));
+    }
+
+    #[test]
+    fn mismatched_reviewer_role_or_jurisdiction_fails_and_excludes_signer() {
+        let (release, citations, reviews, mut keys) = fixture();
+        keys[1].role = "Other Role".into();
+        let (verdict, signers) =
+            verify_release_with_signers_at(&release, &citations, &reviews, &keys, None, None, None);
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(signers.is_empty());
+        assert!(verdict.checks.iter().any(|c| {
+            c.name == "reviews"
+                && c.status == CheckStatus::Fail
+                && c.messages
+                    .iter()
+                    .any(|m| m.contains("does not match key record role"))
+        }));
+
+        let (release, citations, reviews, mut keys) = fixture();
+        keys[1].jurisdiction = "US".into();
+        let (verdict, signers) =
+            verify_release_with_signers_at(&release, &citations, &reviews, &keys, None, None, None);
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(signers.is_empty());
+        assert!(verdict.checks.iter().any(|c| {
+            c.name == "reviews"
+                && c.status == CheckStatus::Fail
+                && c.messages
+                    .iter()
+                    .any(|m| m.contains("does not match key record jurisdiction"))
+        }));
+    }
+
+    #[test]
+    fn key_created_after_review_or_release_fails() {
+        let (release, citations, reviews, mut keys) = fixture();
+        keys[0].created_at = "2026-12-30T00:00:00Z".into();
+        let (verdict, signers) =
+            verify_release_with_signers_at(&release, &citations, &reviews, &keys, None, None, None);
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(signers.is_empty());
+        assert!(verdict.checks.iter().any(|c| {
+            c.name == "release_signature"
+                && c.status == CheckStatus::Fail
+                && c.messages
+                    .iter()
+                    .any(|m| m.contains("created after the release"))
+        }));
+
+        let (release, citations, reviews, mut keys) = fixture();
+        keys[1].created_at = "2026-12-30T00:00:00Z".into();
+        let (verdict, signers) =
+            verify_release_with_signers_at(&release, &citations, &reviews, &keys, None, None, None);
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(signers.is_empty());
+        assert!(verdict.checks.iter().any(|c| {
+            c.name == "reviews"
+                && c.status == CheckStatus::Fail
+                && c.messages
+                    .iter()
+                    .any(|m| m.contains("created after the review"))
+        }));
     }
 }
