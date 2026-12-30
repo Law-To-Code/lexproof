@@ -351,7 +351,9 @@ pub fn verify_release_at(
     }
     for rule in &release.rules {
         if valid_non_approvals.iter().any(|r| r.covers(rule)) {
-            revchk.fail(format!("rule {rule} has a non-approving review at this release"));
+            revchk.fail(format!(
+                "rule {rule} has a non-approving review at this release"
+            ));
         }
         if !valid_approvals.iter().any(|r| r.covers(rule)) {
             revchk.fail(format!("rule {rule} has no valid approval at this release"));
@@ -793,6 +795,50 @@ mod tests {
                 .iter()
                 .any(|c| c.name == "schema" && c.status == CheckStatus::Fail)
         );
+    }
+
+    #[test]
+    fn non_approving_review_covering_rule_is_invalid() {
+        let (release, citations, mut reviews, mut keys) = fixture();
+        let rejector = generate_signing_key().unwrap();
+        let mut rejected = ReviewRecord {
+            lexproof_version: SPEC_VERSION.into(),
+            kind: "review".into(),
+            id: "eu-gdpr@0.1.0/review/2".into(),
+            pack: release.pack.clone(),
+            pack_version: release.version.clone(),
+            pack_sha256: release_id(&release).unwrap(),
+            scope: vec!["eu-gdpr-13".into()],
+            decision: Decision::Rejected,
+            notes: Some("Quote omits an exception.".into()),
+            reviewer: Reviewer {
+                name: "B. Reviewer".into(),
+                role: "Lawyer".into(),
+                jurisdiction: "EU".into(),
+                organisation: None,
+                key: encode_public_key(&rejector.verifying_key()),
+                credentials: "self-attested".into(),
+            },
+            reviewed_at: "2026-12-25T13:00:00Z".into(),
+            signature: Signature {
+                alg: "Ed25519".into(),
+                key: encode_public_key(&rejector.verifying_key()),
+                domain: domains::REVIEW.into(),
+                value: String::new(),
+            },
+        };
+        rejected = sign_review(rejected, &rejector);
+        reviews.push(rejected);
+        keys.push(key_record(&rejector, "B. Reviewer", "Lawyer", None));
+        let verdict = verify_release(&release, &citations, &reviews, &keys, None);
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(verdict.checks.iter().any(|c| {
+            c.name == "reviews"
+                && c.status == CheckStatus::Fail
+                && c.messages
+                    .iter()
+                    .any(|m| m.contains("non-approving review"))
+        }));
     }
 
     #[test]
