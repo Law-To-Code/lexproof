@@ -17,7 +17,7 @@ Status: **v0.1 development**. See:
 | Crate | What |
 |---|---|
 | `lexproof-core` | Records, RFC 8785 canonicalisation, SHA-256 digests, Ed25519 signatures, verification |
-| `lexproof-cli` | `lexproof` command: `keygen`, `key id`, `pack verify` (v0.1 in progress) |
+| `lexproof-cli` | `lexproof` command: `keygen`, `key id`, `cite`, `review`, `pack`, `currency`, `registry` |
 | `lexproof-verify` | Minimal offline verifier binary |
 
 ## What works now (v0.1 development)
@@ -32,7 +32,7 @@ Status: **v0.1 development**. See:
 - `lexproof-verify <release-dir>` — minimal offline verifier
 - `packs/kh-pdpl/` — Khmer/English draft Cambodia PDPL scaffold (see its README; not reviewed, not law)
 
-Evidex integration lives in the Evidex repository (`docs/lexproof.md` there): `evidex lexproof export`, `evidex bundle --lexproof DIR`, `evidex verify`, `evidex doctor`.
+Evidex integration lives in the Evidex repository (`docs/lexproof.md` there): both the Python reference and the Rust CLI (`rust/app`, `rust/validation-rs`, `rust/eval-core-rs`) support `evidex lexproof export`, `evidex bundle --lexproof DIR`, `evidex verify` (calling `lexproof_core::verify_dir_at` directly in Rust), and the `evidex doctor` Lexproof trust line. Note: `lexproof-core` is currently `publish = false` in a private repository, so Evidex uses a local path dependency pending a distribution decision.
 
 Key storage: [docs/adr/0004-key-storage.md](docs/adr/0004-key-storage.md).
 
