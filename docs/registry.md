@@ -121,7 +121,7 @@ The repository root contains a composite action (`action.yml`).
 The action:
 
 1. uses `lexproof` from `PATH` if present, otherwise runs
-   `cargo install --locked --path "$GITHUB_ACTION_PATH" -p lexproof-cli`;
+   `cargo install --locked --path "$GITHUB_ACTION_PATH/crates/lexproof-cli"`;
 2. runs `lexproof pack verify "$INPUT_PATH" --strict --json` (or without `--strict` when
    `strict: false`);
 3. parses the JSON with `python3` and writes `verdict` and `release-id` to `$GITHUB_OUTPUT`;
