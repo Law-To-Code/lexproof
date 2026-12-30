@@ -57,26 +57,76 @@ fn looks_like_semver(s: &str) -> bool {
             .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
 }
 
+fn is_leap_year(year: u32) -> bool {
+    (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+}
+
+fn days_in_month(year: u32, month: u32) -> u32 {
+    match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if is_leap_year(year) {
+                29
+            } else {
+                28
+            }
+        }
+        _ => 0,
+    }
+}
+
+fn parse_ascii_u32(bytes: &[u8]) -> Option<u32> {
+    if bytes.is_empty() || !bytes.iter().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    std::str::from_utf8(bytes).ok()?.parse().ok()
+}
+
 fn looks_like_utc_timestamp(s: &str) -> bool {
     let b = s.as_bytes();
-    if b.len() != 20 {
+    if b.len() != 20
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || b[10] != b'T'
+        || b[13] != b':'
+        || b[16] != b':'
+        || b[19] != b'Z'
+    {
         return false;
     }
-    let digits = [0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18];
-    if !digits.iter().all(|&i| b[i].is_ascii_digit()) {
+    let (Some(y), Some(m), Some(d)) = (
+        parse_ascii_u32(&b[0..4]),
+        parse_ascii_u32(&b[5..7]),
+        parse_ascii_u32(&b[8..10]),
+    ) else {
         return false;
-    }
-    b[4] == b'-' && b[7] == b'-' && b[10] == b'T' && b[13] == b':' && b[16] == b':' && b[19] == b'Z'
+    };
+    let (Some(hh), Some(mm), Some(ss)) = (
+        parse_ascii_u32(&b[11..13]),
+        parse_ascii_u32(&b[14..16]),
+        parse_ascii_u32(&b[17..19]),
+    ) else {
+        return false;
+    };
+    let max_d = days_in_month(y, m);
+    max_d > 0 && (1..=max_d).contains(&d) && hh <= 23 && mm <= 59 && ss <= 59
 }
 
 fn looks_like_date(s: &str) -> bool {
     let b = s.as_bytes();
-    b.len() == 10
-        && [0, 1, 2, 3, 5, 6, 8, 9]
-            .iter()
-            .all(|&i| b[i].is_ascii_digit())
-        && b[4] == b'-'
-        && b[7] == b'-'
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+        return false;
+    }
+    let (Some(y), Some(m), Some(d)) = (
+        parse_ascii_u32(&b[0..4]),
+        parse_ascii_u32(&b[5..7]),
+        parse_ascii_u32(&b[8..10]),
+    ) else {
+        return false;
+    };
+    let max_d = days_in_month(y, m);
+    max_d > 0 && (1..=max_d).contains(&d)
 }
 
 fn check_signature_shape(sig: &Signature, expected_domain: &str) -> Result<()> {
@@ -776,6 +826,11 @@ impl KeyRecord {
                     "key.revoked_at must be RFC 3339 UTC".into(),
                 ));
             }
+            if revoked_at.as_str() < self.created_at.as_str() {
+                return Err(LexproofError::Validation(
+                    "key.revoked_at must not be earlier than key.created_at".into(),
+                ));
+            }
         }
         if self.credentials != "self-attested" {
             return Err(LexproofError::Validation(
@@ -913,5 +968,37 @@ mod tests {
         assert!(r2.validate().is_err());
         r2.scope = vec!["r1".into(), "r1".into()];
         assert!(r2.validate().is_err());
+    }
+
+    #[test]
+    fn strict_dates_and_timestamps() {
+        assert!(looks_like_date("2024-02-29"));
+        assert!(!looks_like_date("2026-02-29"));
+        assert!(!looks_like_date("2026-13-01"));
+        assert!(!looks_like_date("2026-00-10"));
+        assert!(looks_like_utc_timestamp("2024-02-29T23:59:59Z"));
+        assert!(!looks_like_utc_timestamp("9999-99-99T99:99:99Z"));
+        assert!(!looks_like_utc_timestamp("2026-02-29T00:00:00Z"));
+        assert!(!looks_like_utc_timestamp("2026-12-01X00:00:00Z"));
+        assert!(!looks_like_utc_timestamp("2026-12-01T24:00:00Z"));
+    }
+
+    #[test]
+    fn key_revoked_before_created_rejected() {
+        let sk = crate::crypto::generate_signing_key().unwrap();
+        let key = KeyRecord {
+            lexproof_version: SPEC_VERSION.into(),
+            kind: "key".into(),
+            key: crate::crypto::encode_public_key(&sk.verifying_key()),
+            name: "A. Reviewer".into(),
+            role: "Lawyer".into(),
+            jurisdiction: "EU".into(),
+            organisation: None,
+            contact: None,
+            created_at: "2026-12-10T00:00:00Z".into(),
+            revoked_at: Some("2026-12-01T00:00:00Z".into()),
+            credentials: "self-attested".into(),
+        };
+        assert!(key.validate().is_err());
     }
 }

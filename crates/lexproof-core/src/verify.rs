@@ -134,8 +134,10 @@ pub fn verify_release(
 ///
 /// When `now` (RFC 3339 UTC) and `max_currency_days` are given, a currency record older than
 /// that many days adds a warning to the `currency` check. `max_currency_days <= 0` disables it.
+/// Like `verify_release_at`, returning both the verdict and unique names of reviewers whose
+/// approving reviews passed schema, binding, signature, and revocation-before-review checks.
 #[allow(clippy::too_many_arguments)]
-pub fn verify_release_at(
+pub fn verify_release_with_signers_at(
     release: &ReleaseRecord,
     citations: &[CitationRecord],
     reviews: &[ReviewRecord],
@@ -143,7 +145,7 @@ pub fn verify_release_at(
     currency: Option<&CurrencyRecord>,
     now: Option<&str>,
     max_currency_days: Option<i64>,
-) -> Verdict {
+) -> (Verdict, Vec<String>) {
     let mut checks: Vec<Check> = Vec::new();
 
     // 1. Schema.
@@ -249,6 +251,10 @@ pub fn verify_release_at(
                                     sigchk.fail(format!(
                                         "publisher key was revoked before the release ({revoked_at})"
                                     ));
+                                } else {
+                                    sigchk.warn(format!(
+                                        "publisher key was revoked after the release ({revoked_at})"
+                                    ));
                                 }
                             }
                         }
@@ -276,7 +282,7 @@ pub fn verify_release_at(
         revchk.fail("no review records");
     }
     for r in reviews {
-        let mut ok = true;
+        let mut ok = r.validate().is_ok();
         if r.pack != release.pack {
             revchk.fail(format!(
                 "review {}: pack {} != {}",
@@ -337,6 +343,11 @@ pub fn verify_release_at(
                             r.id
                         ));
                         ok = false;
+                    } else {
+                        revchk.warn(format!(
+                            "review {}: reviewer key was revoked after the review ({revoked_at})",
+                            r.id
+                        ));
                     }
                 }
             }
@@ -366,6 +377,13 @@ pub fn verify_release_at(
             valid_approvals.len()
         ));
     }
+    let mut approved_signers: Vec<String> = Vec::new();
+    for r in &valid_approvals {
+        let name = r.reviewer.name.trim();
+        if !name.is_empty() && !approved_signers.iter().any(|s| s == name) {
+            approved_signers.push(name.to_string());
+        }
+    }
     checks.push(revchk);
 
     // 6. Tests.
@@ -393,12 +411,24 @@ pub fn verify_release_at(
             CurrencyResult::Unreachable => c.warn("currency record: source unreachable"),
             CurrencyResult::Partial => c.warn("currency record: partial check"),
         }
-        if let (Some(now), Some(max_days)) = (now, max_currency_days) {
-            if max_days > 0 && currency_is_stale(cur, now, max_days) {
-                c.warn(format!(
-                    "currency record is older than {max_days} days (checked {})",
-                    cur.checked_at
-                ));
+        if let Some(now) = now {
+            if let (Some(checked), Some(cur_now)) =
+                (parse_utc_seconds(&cur.checked_at), parse_utc_seconds(now))
+            {
+                if checked > cur_now {
+                    c.warn(format!(
+                        "currency record timestamp is in the future (checked {})",
+                        cur.checked_at
+                    ));
+                }
+            }
+            if let Some(max_days) = max_currency_days {
+                if max_days > 0 && currency_is_stale(cur, now, max_days) {
+                    c.warn(format!(
+                        "currency record is older than {max_days} days (checked {})",
+                        cur.checked_at
+                    ));
+                }
             }
         }
         checks.push(c);
@@ -412,11 +442,40 @@ pub fn verify_release_at(
         VerdictStatus::Verified
     };
 
-    Verdict {
-        status,
-        release_id: rid,
-        checks,
-    }
+    (
+        Verdict {
+            status,
+            release_id: rid,
+            checks,
+        },
+        approved_signers,
+    )
+}
+
+/// Like `verify_release`, with an optional age check on a currency record.
+///
+/// When `now` (RFC 3339 UTC) and `max_currency_days` are given, a currency record older than
+/// that many days adds a warning to the `currency` check. `max_currency_days <= 0` disables it.
+#[allow(clippy::too_many_arguments)]
+pub fn verify_release_at(
+    release: &ReleaseRecord,
+    citations: &[CitationRecord],
+    reviews: &[ReviewRecord],
+    keys: &[KeyRecord],
+    currency: Option<&CurrencyRecord>,
+    now: Option<&str>,
+    max_currency_days: Option<i64>,
+) -> Verdict {
+    verify_release_with_signers_at(
+        release,
+        citations,
+        reviews,
+        keys,
+        currency,
+        now,
+        max_currency_days,
+    )
+    .0
 }
 
 fn schema_fail_note(checks: &mut [Check], context: &str, message: String) {
@@ -440,7 +499,14 @@ pub fn currency_is_stale(currency: &CurrencyRecord, now: &str, max_days: i64) ->
 /// Minimal days-from-civil conversion (RFC 3339 UTC, no leap seconds).
 fn parse_utc_seconds(s: &str) -> Option<i64> {
     let b = s.as_bytes();
-    if b.len() != 20 {
+    if b.len() != 20
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || b[10] != b'T'
+        || b[13] != b':'
+        || b[16] != b':'
+        || b[19] != b'Z'
+    {
         return None;
     }
     let num = |start: usize, end: usize| -> Option<i64> {
@@ -452,7 +518,20 @@ fn parse_utc_seconds(s: &str) -> Option<i64> {
     };
     let (y, m, d) = (num(0, 4)?, num(5, 7)?, num(8, 10)?);
     let (hh, mm, ss) = (num(11, 13)?, num(14, 16)?, num(17, 19)?);
-    if !(1..=12).contains(&m) || !(1..=31).contains(&d) || hh > 23 || mm > 59 || ss > 60 {
+    let leap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
+    let max_d = match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
+        _ => return None,
+    };
+    if !(1..=max_d).contains(&d) || hh > 23 || mm > 59 || ss > 59 {
         return None;
     }
     // Howard Hinnant's days_from_civil.
@@ -868,5 +947,121 @@ mod tests {
         let sk = generate_signing_key().unwrap();
         let id = key_id_hex(&sk.verifying_key());
         assert_eq!(id.len(), 32);
+    }
+
+    #[test]
+    fn revoked_publisher_after_release_warns() {
+        let (release, citations, reviews, mut keys) = fixture();
+        keys[0].revoked_at = Some("2026-12-30T00:00:00Z".into());
+        let verdict = verify_release(&release, &citations, &reviews, &keys, None);
+        assert_eq!(verdict.status, VerdictStatus::VerifiedWithWarnings);
+        assert!(verdict.checks.iter().any(|c| {
+            c.name == "release_signature"
+                && c.status == CheckStatus::Warn
+                && c.messages
+                    .iter()
+                    .any(|m| m.contains("revoked after the release"))
+        }));
+    }
+
+    #[test]
+    fn revoked_reviewer_after_review_warns() {
+        let (release, citations, reviews, mut keys) = fixture();
+        keys[1].revoked_at = Some("2026-12-30T00:00:00Z".into());
+        let verdict = verify_release(&release, &citations, &reviews, &keys, None);
+        assert_eq!(verdict.status, VerdictStatus::VerifiedWithWarnings);
+        assert!(verdict.checks.iter().any(|c| {
+            c.name == "reviews"
+                && c.status == CheckStatus::Warn
+                && c.messages
+                    .iter()
+                    .any(|m| m.contains("revoked after the review"))
+        }));
+    }
+
+    #[test]
+    fn forged_and_revoked_reviews_excluded_from_verified_signers() {
+        let (release, citations, mut reviews, mut keys) = fixture();
+        // Add a forged approval claiming a trusted name.
+        let attacker = generate_signing_key().unwrap();
+        let forged = ReviewRecord {
+            lexproof_version: SPEC_VERSION.into(),
+            kind: "review".into(),
+            id: "eu-gdpr@0.1.0/review/forged".into(),
+            pack: release.pack.clone(),
+            pack_version: release.version.clone(),
+            pack_sha256: release_id(&release).unwrap(),
+            scope: vec!["all".into()],
+            decision: Decision::Approved,
+            notes: None,
+            reviewer: Reviewer {
+                name: "Spoofed Lawyer".into(),
+                role: "Lawyer".into(),
+                jurisdiction: "EU".into(),
+                organisation: None,
+                key: encode_public_key(&attacker.verifying_key()),
+                credentials: "self-attested".into(),
+            },
+            reviewed_at: "2026-12-25T13:00:00Z".into(),
+            signature: Signature {
+                alg: "Ed25519".into(),
+                key: encode_public_key(&attacker.verifying_key()),
+                domain: domains::REVIEW.into(),
+                value: "AAAA".into(),
+            },
+        };
+        reviews.push(forged);
+        // Revoke the legitimate reviewer before the review too.
+        keys[1].revoked_at = Some("2026-12-01T00:00:00Z".into());
+        let (verdict, signers) =
+            verify_release_with_signers_at(&release, &citations, &reviews, &keys, None, None, None);
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(
+            signers.is_empty(),
+            "expected no verified signers, got {signers:?}"
+        );
+    }
+
+    #[test]
+    fn future_currency_timestamp_warns() {
+        let (release, citations, reviews, keys) = fixture();
+        let cur = CurrencyRecord {
+            lexproof_version: SPEC_VERSION.into(),
+            kind: "currency".into(),
+            pack: "eu-gdpr".into(),
+            pack_version: "0.1.0".into(),
+            checked_at: "2027-01-15T00:00:00Z".into(),
+            result: CurrencyResult::Current,
+            sources: vec![CurrencySource {
+                url: "https://example.org".into(),
+                prior_sha256: None,
+                current_sha256: None,
+                status: SourceStatus::Unchanged,
+                note: None,
+            }],
+            tool: "lexproof 0.1.0".into(),
+        };
+        let verdict = verify_release_at(
+            &release,
+            &citations,
+            &reviews,
+            &keys,
+            Some(&cur),
+            Some("2026-12-30T00:00:00Z"),
+            Some(180),
+        );
+        assert!(verdict.checks.iter().any(|c| {
+            c.name == "currency"
+                && c.status == CheckStatus::Warn
+                && c.messages.iter().any(|m| m.contains("in the future"))
+        }));
+    }
+
+    #[test]
+    fn parse_utc_seconds_rejects_bad_separators_and_dates() {
+        assert!(parse_utc_seconds("2024-02-29T12:00:00Z").is_some());
+        assert!(parse_utc_seconds("2026-02-29T12:00:00Z").is_none());
+        assert!(parse_utc_seconds("2026-12-01 12:00:00Z").is_none());
+        assert!(parse_utc_seconds("2026-12-01T12:00:60Z").is_none());
     }
 }
