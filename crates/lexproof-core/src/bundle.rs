@@ -28,6 +28,16 @@ fn read_bounded_utf8(path: &Path, label: &str, limit: u64) -> Result<String> {
         )));
     }
     let file = File::open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let opened = file.metadata()?;
+        if !opened.is_file() || opened.dev() != meta.dev() || opened.ino() != meta.ino() {
+            return Err(LexproofError::Validation(format!(
+                "{label}: file changed while opening"
+            )));
+        }
+    }
     let mut buf = Vec::new();
     file.take(limit + 1).read_to_end(&mut buf)?;
     if buf.len() as u64 > limit {
@@ -51,6 +61,17 @@ pub struct ReleaseBundle {
 }
 
 pub fn load_release_dir(dir: &Path) -> Result<ReleaseBundle> {
+    let dir_meta = fs::symlink_metadata(dir)?;
+    if dir_meta.file_type().is_symlink() {
+        return Err(LexproofError::Validation(
+            "release directory: refusing to read symlink".into(),
+        ));
+    }
+    if !dir_meta.is_dir() {
+        return Err(LexproofError::Validation(
+            "release directory: not a directory".into(),
+        ));
+    }
     let read = |name: &str| -> Result<String> {
         read_bounded_utf8(&dir.join(name), name, MAX_RECORD_FILE_BYTES)
     };
@@ -161,6 +182,19 @@ mod tests {
         fs::write(&real, "{}").unwrap();
         std::os::unix::fs::symlink(&real, dir.join("release.json")).unwrap();
         let err = load_release_dir(&dir).unwrap_err();
+        assert!(err.to_string().contains("symlink"), "{err}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_release_dir_rejects_symlink_dir() {
+        let dir = temp_dir("symlink-dir");
+        let real_dir = dir.join("real");
+        let link_dir = dir.join("link");
+        fs::create_dir_all(&real_dir).unwrap();
+        std::os::unix::fs::symlink(&real_dir, &link_dir).unwrap();
+        let err = load_release_dir(&link_dir).unwrap_err();
         assert!(err.to_string().contains("symlink"), "{err}");
         let _ = fs::remove_dir_all(&dir);
     }

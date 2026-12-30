@@ -229,8 +229,13 @@ pub fn verify_release_with_signers_at(
     }
     checks.push(cit);
 
-    // Keys by public key string.
-    let keymap: HashMap<&str, &KeyRecord> = keys.iter().map(|k| (k.key.as_str(), k)).collect();
+    // Keys by public key string (keep all entries so duplicates cannot hide revocation).
+    let mut keymap: HashMap<&str, Vec<&KeyRecord>> = HashMap::new();
+    for k in keys {
+        keymap.entry(k.key.as_str()).or_default().push(k);
+    }
+
+    let release_ts = parse_utc_seconds(&release.created_at);
 
     // 4. Release signature.
     let mut sigchk = Check::new("release_signature");
@@ -245,16 +250,25 @@ pub fn verify_release_with_signers_at(
                 Ok(key) => {
                     match keymap.get(sig.key.as_str()) {
                         None => sigchk.fail("publisher key record is missing from keys.json"),
-                        Some(k) => {
-                            if let Some(revoked_at) = &k.revoked_at {
-                                if revoked_at.as_str() <= release.created_at.as_str() {
-                                    sigchk.fail(format!(
-                                        "publisher key was revoked before the release ({revoked_at})"
-                                    ));
-                                } else {
-                                    sigchk.warn(format!(
-                                        "publisher key was revoked after the release ({revoked_at})"
-                                    ));
+                        Some(records) => {
+                            if records.len() > 1 {
+                                sigchk.fail("publisher key has duplicate records in keys.json");
+                            }
+                            for k in records {
+                                if let Some(revoked_at) = &k.revoked_at {
+                                    if let (Some(rev_ts), Some(rel_ts)) =
+                                        (parse_utc_seconds(revoked_at), release_ts)
+                                    {
+                                        if rev_ts <= rel_ts {
+                                            sigchk.fail(format!(
+                                                "publisher key was revoked before the release ({revoked_at})"
+                                            ));
+                                        } else {
+                                            sigchk.warn(format!(
+                                                "publisher key was revoked after the release ({revoked_at})"
+                                            ));
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -276,7 +290,7 @@ pub fn verify_release_with_signers_at(
 
     // 5. Reviews.
     let mut revchk = Check::new("reviews");
-    let mut valid_approvals: Vec<&ReviewRecord> = Vec::new();
+    let mut valid_approvals: Vec<(&ReviewRecord, &str)> = Vec::new();
     let mut valid_non_approvals: Vec<&ReviewRecord> = Vec::new();
     if reviews.is_empty() {
         revchk.fail("no review records");
@@ -327,6 +341,8 @@ pub fn verify_release_with_signers_at(
                 }
             },
         }
+        let mut trusted_name: Option<&str> = None;
+        let review_ts = parse_utc_seconds(&r.reviewed_at);
         match keymap.get(r.reviewer.key.as_str()) {
             None => {
                 revchk.fail(format!(
@@ -335,26 +351,51 @@ pub fn verify_release_with_signers_at(
                 ));
                 ok = false;
             }
-            Some(k) => {
-                if let Some(revoked_at) = &k.revoked_at {
-                    if revoked_at.as_str() <= r.reviewed_at.as_str() {
+            Some(records) => {
+                if records.len() > 1 {
+                    revchk.fail(format!(
+                        "review {}: reviewer key has duplicate records in keys.json",
+                        r.id
+                    ));
+                    ok = false;
+                }
+                for k in records {
+                    if let Some(revoked_at) = &k.revoked_at {
+                        if let (Some(rev_ts), Some(r_ts)) =
+                            (parse_utc_seconds(revoked_at), review_ts)
+                        {
+                            if rev_ts <= r_ts {
+                                revchk.fail(format!(
+                                    "review {}: reviewer key was revoked before the review ({revoked_at})",
+                                    r.id
+                                ));
+                                ok = false;
+                            } else {
+                                revchk.warn(format!(
+                                    "review {}: reviewer key was revoked after the review ({revoked_at})",
+                                    r.id
+                                ));
+                            }
+                        }
+                    }
+                }
+                if records.len() == 1 {
+                    let k = records[0];
+                    if r.reviewer.name.trim() != k.name.trim() {
                         revchk.fail(format!(
-                            "review {}: reviewer key was revoked before the review ({revoked_at})",
-                            r.id
+                            "review {}: reviewer name {:?} does not match key record name {:?}",
+                            r.id, r.reviewer.name, k.name
                         ));
                         ok = false;
                     } else {
-                        revchk.warn(format!(
-                            "review {}: reviewer key was revoked after the review ({revoked_at})",
-                            r.id
-                        ));
+                        trusted_name = Some(k.name.trim());
                     }
                 }
             }
         }
         if ok {
             if r.decision.is_approval() {
-                valid_approvals.push(r);
+                valid_approvals.push((r, trusted_name.unwrap_or(r.reviewer.name.trim())));
             } else {
                 valid_non_approvals.push(r);
             }
@@ -366,7 +407,7 @@ pub fn verify_release_with_signers_at(
                 "rule {rule} has a non-approving review at this release"
             ));
         }
-        if !valid_approvals.iter().any(|r| r.covers(rule)) {
+        if !valid_approvals.iter().any(|(r, _)| r.covers(rule)) {
             revchk.fail(format!("rule {rule} has no valid approval at this release"));
         }
     }
@@ -378,10 +419,9 @@ pub fn verify_release_with_signers_at(
         ));
     }
     let mut approved_signers: Vec<String> = Vec::new();
-    for r in &valid_approvals {
-        let name = r.reviewer.name.trim();
+    for (_, name) in &valid_approvals {
         if !name.is_empty() && !approved_signers.iter().any(|s| s == name) {
-            approved_signers.push(name.to_string());
+            approved_signers.push((*name).to_string());
         }
     }
     checks.push(revchk);
@@ -412,22 +452,29 @@ pub fn verify_release_with_signers_at(
             CurrencyResult::Partial => c.warn("currency record: partial check"),
         }
         if let Some(now) = now {
-            if let (Some(checked), Some(cur_now)) =
-                (parse_utc_seconds(&cur.checked_at), parse_utc_seconds(now))
-            {
-                if checked > cur_now {
+            match parse_utc_seconds(now) {
+                None => {
                     c.warn(format!(
-                        "currency record timestamp is in the future (checked {})",
-                        cur.checked_at
+                        "could not parse reference timestamp ({now}) for currency age check"
                     ));
                 }
-            }
-            if let Some(max_days) = max_currency_days {
-                if max_days > 0 && currency_is_stale(cur, now, max_days) {
-                    c.warn(format!(
-                        "currency record is older than {max_days} days (checked {})",
-                        cur.checked_at
-                    ));
+                Some(cur_now) => {
+                    if let Some(checked) = parse_utc_seconds(&cur.checked_at) {
+                        if checked > cur_now {
+                            c.warn(format!(
+                                "currency record timestamp is in the future (checked {})",
+                                cur.checked_at
+                            ));
+                        }
+                    }
+                    if let Some(max_days) = max_currency_days {
+                        if max_days > 0 && currency_is_stale(cur, now, max_days) {
+                            c.warn(format!(
+                                "currency record is older than {max_days} days (checked {})",
+                                cur.checked_at
+                            ));
+                        }
+                    }
                 }
             }
         }
@@ -1063,5 +1110,100 @@ mod tests {
         assert!(parse_utc_seconds("2026-02-29T12:00:00Z").is_none());
         assert!(parse_utc_seconds("2026-12-01 12:00:00Z").is_none());
         assert!(parse_utc_seconds("2026-12-01T12:00:60Z").is_none());
+    }
+
+    #[test]
+    fn duplicate_key_hides_no_revocation_and_clears_signers() {
+        let (release, citations, reviews, mut keys) = fixture();
+        let unrevoked = keys[1].clone();
+        keys[1].revoked_at = Some("2026-12-01T00:00:00Z".into());
+        keys.push(unrevoked);
+        let (verdict, signers) =
+            verify_release_with_signers_at(&release, &citations, &reviews, &keys, None, None, None);
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(
+            verdict
+                .checks
+                .iter()
+                .any(|c| c.name == "reviews" && c.status == CheckStatus::Fail)
+        );
+        assert!(signers.is_empty(), "expected no signers, got {signers:?}");
+    }
+
+    #[test]
+    fn mismatched_reviewer_name_fails_and_excludes_signer() {
+        let (release, citations, reviews, mut keys) = fixture();
+        keys[1].name = "Different Registered Name".into();
+        let (verdict, signers) =
+            verify_release_with_signers_at(&release, &citations, &reviews, &keys, None, None, None);
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(verdict.checks.iter().any(|c| {
+            c.name == "reviews"
+                && c.status == CheckStatus::Fail
+                && c.messages
+                    .iter()
+                    .any(|m| m.contains("does not match key record name"))
+        }));
+        assert!(signers.is_empty(), "expected no signers, got {signers:?}");
+    }
+
+    #[test]
+    fn malformed_now_warns_parse_error_instead_of_stale() {
+        let (release, citations, reviews, keys) = fixture();
+        let cur = CurrencyRecord {
+            lexproof_version: SPEC_VERSION.into(),
+            kind: "currency".into(),
+            pack: "eu-gdpr".into(),
+            pack_version: "0.1.0".into(),
+            checked_at: "2026-12-30T00:00:00Z".into(),
+            result: CurrencyResult::Current,
+            sources: vec![CurrencySource {
+                url: "https://example.org".into(),
+                prior_sha256: None,
+                current_sha256: None,
+                status: SourceStatus::Unchanged,
+                note: None,
+            }],
+            tool: "lexproof 0.1.0".into(),
+        };
+        let verdict = verify_release_at(
+            &release,
+            &citations,
+            &reviews,
+            &keys,
+            Some(&cur),
+            Some("2026-12-30T00:00:00.123Z"),
+            Some(180),
+        );
+        let cur_check = verdict
+            .checks
+            .iter()
+            .find(|c| c.name == "currency")
+            .unwrap();
+        assert_eq!(cur_check.status, CheckStatus::Warn);
+        assert!(
+            cur_check
+                .messages
+                .iter()
+                .any(|m| m.contains("could not parse reference timestamp"))
+        );
+        assert!(!cur_check.messages.iter().any(|m| m.contains("older than")));
+    }
+
+    #[test]
+    fn malformed_review_timestamp_skips_revoked_after_warning() {
+        let (release, citations, mut reviews, mut keys) = fixture();
+        reviews[0].reviewed_at = "bad-timestamp".into();
+        keys[1].revoked_at = Some("2026-12-30T00:00:00Z".into());
+        let (verdict, signers) =
+            verify_release_with_signers_at(&release, &citations, &reviews, &keys, None, None, None);
+        assert_eq!(verdict.status, VerdictStatus::Invalid);
+        assert!(!verdict.checks.iter().any(|c| {
+            c.name == "reviews"
+                && c.messages
+                    .iter()
+                    .any(|m| m.contains("revoked after the review"))
+        }));
+        assert!(signers.is_empty());
     }
 }
