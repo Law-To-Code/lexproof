@@ -74,7 +74,8 @@ mod tests {
 
     #[test]
     fn jcs_test_vectors_pass() {
-        let raw = include_str!("../../../spec/v0.1/test-vectors/jcs.json");
+        // Copy of spec/v0.1/test-vectors/jcs.json kept inside the crate for crates.io packaging.
+        let raw = include_str!("../tests/vectors/jcs.json");
         let vectors: serde_json::Value = serde_json::from_str(raw).unwrap();
         for case in vectors["cases"].as_array().unwrap() {
             let name = case["name"].as_str().unwrap();

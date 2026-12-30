@@ -6,7 +6,9 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 description = "Lexproof records, canonical JSON, signatures and verification"
-publish = false
+readme = "README.md"
+keywords = ["legal", "provenance", "citations", "ed25519", "jcs"]
+categories = ["cryptography", "data-structures"]
 
 [dependencies]
 serde.workspace = true
