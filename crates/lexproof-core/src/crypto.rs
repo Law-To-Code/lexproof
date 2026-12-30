@@ -1,5 +1,5 @@
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use zeroize::Zeroize;
@@ -52,12 +52,14 @@ pub fn decode_signing_key(s: &str) -> Result<SigningKey> {
     let mut bytes = URL_SAFE_NO_PAD
         .decode(s.trim())
         .map_err(|e| LexproofError::Key(format!("signing key base64url: {e}")))?;
-    let arr: [u8; 32] = bytes
+    let mut arr: [u8; 32] = bytes
         .as_slice()
         .try_into()
         .map_err(|_| LexproofError::Key("signing key must be 32 bytes".into()))?;
     bytes.zeroize();
-    Ok(SigningKey::from_bytes(&arr))
+    let key = SigningKey::from_bytes(&arr);
+    arr.zeroize();
+    Ok(key)
 }
 
 /// 32 lowercase hex characters: first 16 bytes of SHA-256(`lexproof.key.v1\n` || public key bytes).
@@ -101,7 +103,7 @@ pub fn verify_record(
     let signature = Signature::from_bytes(&arr);
     let msg = domain_message(domain, record)?;
     public_key
-        .verify(&msg, &signature)
+        .verify_strict(&msg, &signature)
         .map_err(|_| LexproofError::Signature("signature does not verify".into()))
 }
 
