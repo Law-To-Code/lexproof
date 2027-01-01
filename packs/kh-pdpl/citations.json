@@ -20,26 +20,28 @@
     },
     "source": {
       "url": "https://data.opendevelopmentcambodia.net/en/dataset/07874915-c3ca-49fb-8c82-330007244f70/resource/86615fc7-8c2d-448b-a150-24d076875f1a/download/draft_law_on_personal_data_protection_eng__00.00.2026.pdf.pdf",
-      "retrieved_at": "2026-12-25T18:13:15Z",
+      "retrieved_at": "2027-01-01T07:28:15Z",
       "content_type": "application/pdf",
-      "content_sha256": "6a48455d6e5ab6214225e541036d1b014374b790cbd8a789fa43e7f099a3ecd0",
+      "content_sha256": "3aa6697ce867dff9f4978662da822520069349297373336646ccb85c219eb50a",
       "extraction": {
         "method": "pdf_text",
-        "tool": "Keenable fetch_page_content (PDF text extraction)"
-      }
+        "tool": "poppler pdftotext 24.02.0",
+        "page": "5"
+      },
+      "http_status": 200
     },
     "match": {
       "type": "normalised",
       "normalisation": "lp-norm-v1",
-      "offset": 9981,
+      "offset": 9970,
       "occurrences": 1
     },
     "checked": {
       "by": "tool",
-      "at": "2026-12-25T18:14:19Z",
-      "tool": "scaffold script"
+      "at": "2027-01-01T07:28:15Z",
+      "tool": "pdftotext 24.02.0 + lp-norm-v1"
     },
-    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Retrieved via Keenable PDF text extraction on 2026-12-25; content_sha256 is the SHA-256 of the extracted UTF-8 text (56,713 bytes), NOT the raw PDF bytes (the PDF host timed out from the build environment). Not lawyer-reviewed."
+    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Re-anchored on 2027-01-01 against the raw PDF bytes (529,644 bytes, SHA-256 3aa6697ce867dff9f4978662da822520069349297373336646ccb85c219eb50a) extracted via pdftotext 24.02.0. Not lawyer-reviewed."
   },
   {
     "lexproof_version": "0.1",
@@ -63,26 +65,28 @@
     },
     "source": {
       "url": "https://data.opendevelopmentcambodia.net/en/dataset/07874915-c3ca-49fb-8c82-330007244f70/resource/86615fc7-8c2d-448b-a150-24d076875f1a/download/draft_law_on_personal_data_protection_eng__00.00.2026.pdf.pdf",
-      "retrieved_at": "2026-12-25T18:13:15Z",
+      "retrieved_at": "2027-01-01T07:28:15Z",
       "content_type": "application/pdf",
-      "content_sha256": "6a48455d6e5ab6214225e541036d1b014374b790cbd8a789fa43e7f099a3ecd0",
+      "content_sha256": "3aa6697ce867dff9f4978662da822520069349297373336646ccb85c219eb50a",
       "extraction": {
         "method": "pdf_text",
-        "tool": "Keenable fetch_page_content (PDF text extraction)"
-      }
+        "tool": "poppler pdftotext 24.02.0",
+        "page": "10"
+      },
+      "http_status": 200
     },
     "match": {
       "type": "normalised",
       "normalisation": "lp-norm-v1",
-      "offset": 21692,
+      "offset": 21685,
       "occurrences": 1
     },
     "checked": {
       "by": "tool",
-      "at": "2026-12-25T18:14:19Z",
-      "tool": "scaffold script"
+      "at": "2027-01-01T07:28:15Z",
+      "tool": "pdftotext 24.02.0 + lp-norm-v1"
     },
-    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Retrieved via Keenable PDF text extraction on 2026-12-25; content_sha256 is the SHA-256 of the extracted UTF-8 text (56,713 bytes), NOT the raw PDF bytes (the PDF host timed out from the build environment). Not lawyer-reviewed."
+    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Re-anchored on 2027-01-01 against the raw PDF bytes (529,644 bytes, SHA-256 3aa6697ce867dff9f4978662da822520069349297373336646ccb85c219eb50a) extracted via pdftotext 24.02.0. Not lawyer-reviewed."
   },
   {
     "lexproof_version": "0.1",
@@ -105,26 +109,28 @@
     },
     "source": {
       "url": "https://data.opendevelopmentcambodia.net/en/dataset/07874915-c3ca-49fb-8c82-330007244f70/resource/86615fc7-8c2d-448b-a150-24d076875f1a/download/draft_law_on_personal_data_protection_eng__00.00.2026.pdf.pdf",
-      "retrieved_at": "2026-12-25T18:13:15Z",
+      "retrieved_at": "2027-01-01T07:28:15Z",
       "content_type": "application/pdf",
-      "content_sha256": "6a48455d6e5ab6214225e541036d1b014374b790cbd8a789fa43e7f099a3ecd0",
+      "content_sha256": "3aa6697ce867dff9f4978662da822520069349297373336646ccb85c219eb50a",
       "extraction": {
         "method": "pdf_text",
-        "tool": "Keenable fetch_page_content (PDF text extraction)"
-      }
+        "tool": "poppler pdftotext 24.02.0",
+        "page": "11"
+      },
+      "http_status": 200
     },
     "match": {
       "type": "normalised",
       "normalisation": "lp-norm-v1",
-      "offset": 24615,
+      "offset": 24614,
       "occurrences": 1
     },
     "checked": {
       "by": "tool",
-      "at": "2026-12-25T18:14:19Z",
-      "tool": "scaffold script"
+      "at": "2027-01-01T07:28:15Z",
+      "tool": "pdftotext 24.02.0 + lp-norm-v1"
     },
-    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Retrieved via Keenable PDF text extraction on 2026-12-25; content_sha256 is the SHA-256 of the extracted UTF-8 text (56,713 bytes), NOT the raw PDF bytes (the PDF host timed out from the build environment). Not lawyer-reviewed."
+    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Re-anchored on 2027-01-01 against the raw PDF bytes (529,644 bytes, SHA-256 3aa6697ce867dff9f4978662da822520069349297373336646ccb85c219eb50a) extracted via pdftotext 24.02.0. Not lawyer-reviewed."
   },
   {
     "lexproof_version": "0.1",
@@ -147,26 +153,28 @@
     },
     "source": {
       "url": "https://data.opendevelopmentcambodia.net/en/dataset/07874915-c3ca-49fb-8c82-330007244f70/resource/86615fc7-8c2d-448b-a150-24d076875f1a/download/draft_law_on_personal_data_protection_eng__00.00.2026.pdf.pdf",
-      "retrieved_at": "2026-12-25T18:13:15Z",
+      "retrieved_at": "2027-01-01T07:28:15Z",
       "content_type": "application/pdf",
-      "content_sha256": "6a48455d6e5ab6214225e541036d1b014374b790cbd8a789fa43e7f099a3ecd0",
+      "content_sha256": "3aa6697ce867dff9f4978662da822520069349297373336646ccb85c219eb50a",
       "extraction": {
         "method": "pdf_text",
-        "tool": "Keenable fetch_page_content (PDF text extraction)"
-      }
+        "tool": "poppler pdftotext 24.02.0",
+        "page": "12"
+      },
+      "http_status": 200
     },
     "match": {
       "type": "normalised",
       "normalisation": "lp-norm-v1",
-      "offset": 27986,
+      "offset": 27985,
       "occurrences": 1
     },
     "checked": {
       "by": "tool",
-      "at": "2026-12-25T18:14:19Z",
-      "tool": "scaffold script"
+      "at": "2027-01-01T07:28:15Z",
+      "tool": "pdftotext 24.02.0 + lp-norm-v1"
     },
-    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Retrieved via Keenable PDF text extraction on 2026-12-25; content_sha256 is the SHA-256 of the extracted UTF-8 text (56,713 bytes), NOT the raw PDF bytes (the PDF host timed out from the build environment). Not lawyer-reviewed."
+    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Re-anchored on 2027-01-01 against the raw PDF bytes (529,644 bytes, SHA-256 3aa6697ce867dff9f4978662da822520069349297373336646ccb85c219eb50a) extracted via pdftotext 24.02.0. Not lawyer-reviewed."
   },
   {
     "lexproof_version": "0.1",
@@ -189,25 +197,27 @@
     },
     "source": {
       "url": "https://data.opendevelopmentcambodia.net/en/dataset/07874915-c3ca-49fb-8c82-330007244f70/resource/86615fc7-8c2d-448b-a150-24d076875f1a/download/draft_law_on_personal_data_protection_eng__00.00.2026.pdf.pdf",
-      "retrieved_at": "2026-12-25T18:13:15Z",
+      "retrieved_at": "2027-01-01T07:28:15Z",
       "content_type": "application/pdf",
-      "content_sha256": "6a48455d6e5ab6214225e541036d1b014374b790cbd8a789fa43e7f099a3ecd0",
+      "content_sha256": "3aa6697ce867dff9f4978662da822520069349297373336646ccb85c219eb50a",
       "extraction": {
         "method": "pdf_text",
-        "tool": "Keenable fetch_page_content (PDF text extraction)"
-      }
+        "tool": "poppler pdftotext 24.02.0",
+        "page": "14"
+      },
+      "http_status": 200
     },
     "match": {
       "type": "normalised",
       "normalisation": "lp-norm-v1",
-      "offset": 30698,
+      "offset": 30695,
       "occurrences": 1
     },
     "checked": {
       "by": "tool",
-      "at": "2026-12-25T18:14:19Z",
-      "tool": "scaffold script"
+      "at": "2027-01-01T07:28:15Z",
+      "tool": "pdftotext 24.02.0 + lp-norm-v1"
     },
-    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Retrieved via Keenable PDF text extraction on 2026-12-25; content_sha256 is the SHA-256 of the extracted UTF-8 text (56,713 bytes), NOT the raw PDF bytes (the PDF host timed out from the build environment). Not lawyer-reviewed."
+    "notes": "English text from the unofficial translation dated 31 July 2026, OD Mekong Datahub resource 86615fc7-8c2d-448b-a150-24d076875f1a. Re-anchored on 2027-01-01 against the raw PDF bytes (529,644 bytes, SHA-256 3aa6697ce867dff9f4978662da822520069349297373336646ccb85c219eb50a) extracted via pdftotext 24.02.0. Not lawyer-reviewed."
   }
 ]
