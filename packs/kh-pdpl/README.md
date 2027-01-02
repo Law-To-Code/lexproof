@@ -68,18 +68,10 @@ These are **scaffold ids only**. They have no predicates, no Rego logic, no test
 
 - All five quotes are **English**, copied from the *unofficial translation* dated 31 July 2026
   hosted by OD Mekong Datahub. The translation is unofficial.
-- **No Khmer quotes are included.** The Khmer PDF is linked above, but the text extraction
-  available here produced garbled Khmer font encoding; a reviewer must read the official Khmer
-  PDF directly.
-- **Retrieval caveat (important):** this build environment could not download the raw PDF bytes
-  from `data.opendevelopmentcambodia.net` (TCP timeouts; Wayback had no snapshot). The English
-  text was retrieved through Keenable's PDF text extraction. Therefore:
-  - each `quote.text` is a short excerpt verified (under `lp-norm-v1`) against that extracted
-    English text, with `match.type: "normalised"` because of PDF line breaks;
-  - `source.content_sha256` is the SHA-256 of the **extracted English UTF-8 text** (56,713
-    bytes), **not** of the PDF file bytes;
-  - before relying on `lexproof currency check --online` or treating the source hash as a PDF
-    digest, re-download the PDF and re-anchor the source hash.
+- **No Khmer quotes are included.** Both Keenable extraction (2026-12-25) and Poppler `pdftotext 24.02.0` (2027-01-01) produced garbled/misordered Khmer font glyphs from the Khmer PDF; a reviewer must read the official Khmer PDF directly (or run verified Khmer OCR) before adding Khmer citation records.
+- **Raw PDF hashes (re-anchored 2027-01-01):**
+  - English PDF (529,644 bytes, HTTP 200): SHA-256 `3aa6697ce867dff9f4978662da822520069349297373336646ccb85c219eb50a` — recorded as `source.content_sha256` on all five records in `citations.json`. Each quote was verified uniquely (`occurrences: 1`, `match.type: "normalised"`) under `lp-norm-v1` against `pdftotext 24.02.0` output with `source.extraction.page` set (`5`, `10`, `11`, `12`, `14`).
+  - Khmer PDF (619,411 bytes, HTTP 200): SHA-256 `7703bf90aa7b87c9e812351472945eab0ec79cabd32f047807419753bb7d37ba`.
 - The extracted text contains running page headers ("Unofficial translation Version dated
   31 July 2026") and PDF line wrapping; quotes were chosen to avoid page-header breaks. Article
   headings in the translation sometimes wrap across lines (e.g. Art. 28).
@@ -95,11 +87,9 @@ These are **scaffold ids only**. They have no predicates, no Rego logic, no test
    counts in Art. 11, 22, 24 and 31 need a human check).
 3. Replace the placeholder rule ids with real rule logic (e.g. Evidex/OPA packs or equivalent),
    add a benchmark with planted failures, and add executable tests.
-4. Re-download the PDF, compute its raw SHA-256, and update `source.content_sha256` (and any
-   snapshot) before online currency checks.
-5. Obtain a named lawyer's signed review record (`lexproof review sign --scope ...`) covering
+4. Obtain a named lawyer's signed review record (`lexproof review sign --scope ...`) covering
    every rule at the release id, then sign the release (`lexproof pack sign`).
-6. Run a currency check (`lexproof currency check --online`) and record the result; re-check
+5. Run a currency check (`lexproof currency check --online`) and record the result; re-check
    after any new draft is published.
 
 ## Licensing
